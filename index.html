@@ -74,11 +74,12 @@ dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);bor
   <label>Mẫu cài đặt</label><div class="row" id="presets"></div>
   <label>Định dạng xuất</label><div class="row" data-key="fmt"><button data-v="webp">WebP</button><button data-v="jpeg">JPG</button><button data-v="png">PNG</button><button data-v="keep">Giữ gốc</button></div>
   <label>Cách nén</label><div class="row" data-key="mode"><button data-v="q">Theo chất lượng</button><button data-v="kb">Theo dung lượng</button></div>
-  <div id="mq"><label>Chất lượng <span id="qv"></span>%</label><input type="range" id="q" min="10" max="100"><div class="mut">Nên dùng 70–85. PNG không chịu ảnh hưởng của mức này.</div></div>
+  <div id="mq"><label>Chất lượng <span id="qv"></span>%</label><input type="range" id="q" min="10" max="100"><div class="mut">Nên dùng 70–85. Với PNG, mức này quyết định số màu giữ lại (100% là không mất dữ liệu).</div></div>
   <div id="mk"><label>Tối đa mỗi ảnh (KB)</label><input type="number" id="kb" min="10"></div>
   <label>Thu nhỏ (px, để trống là giữ nguyên)</label><input type="number" id="size" placeholder="Ví dụ 1280">
   <div class="row" data-key="size" style="margin-top:6px"><button data-v="">Gốc</button><button data-v="1920">1920</button><button data-v="1280">1280</button><button data-v="1080">1080</button><button data-v="800">800</button></div>
   <div class="row" data-key="side" style="margin-top:6px"><button data-v="w">Chiều rộng</button><button data-v="long">Cạnh dài</button></div>
+  <div class="mut" style="margin-top:12px">Tên file tự gắn đuôi -quoctungdigi-tien-ich.</div>
   <label>Đổi tên hàng loạt</label><input type="text" id="prefix" placeholder="sanpham-">
   <label class="c"><input type="checkbox" id="smart"> Nén thông minh (hạ về Q85 hoặc giữ file gốc nếu bản nén nặng hơn)</label>
   <p class="mut">Ảnh được xử lý trên máy bạn, không tải lên máy chủ. Ảnh xuất lại không còn EXIF/GPS.</p>
@@ -145,7 +146,14 @@ async function add(files){
   catch{alert('Không đọc được '+f.name+'. Hãy thử đổi ảnh sang JPG hoặc PNG.')}}
  render();preview();if(S.quick)run()}
 
-const blobOf=(c,t,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),t,q));
+async function blobOf(c,t,q){
+ if(t==='image/png'){try{
+   if(!window.pako)await script('https://cdn.jsdelivr.net/npm/pako@1.0.11/dist/pako.min.js');
+   if(!window.UPNG)await script('https://cdn.jsdelivr.net/npm/upng-js@2.1.0/UPNG.js');
+   const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,colors=q>=1?0:Math.max(32,Math.round(256*(q??1)));
+   return new Blob([UPNG.encode([d.buffer],c.width,c.height,Math.min(256,colors))],{type:t})
+  }catch(e){console.warn('Không tải được bộ nén PNG',e)}}
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),t,q))}
 function draw(img,scale,type){const c=canvas(Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale))),x=c.getContext('2d');
  if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);stamp(x,c.width,c.height);return c}
 async function encode(it){
@@ -160,7 +168,8 @@ async function encode(it){
  if(S.smart&&b.size>=f.size&&b.type===f.type&&scale===1&&!S.wm&&(S.mode==='q'||f.size<=S.kb*1024))b=f;
  return b}
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function name(it,n){const ext=it.out.type.split('/')[1].replace('jpeg','jpg');return (S.prefix?S.prefix+String(n+1).padStart(2,'0'):(slug(it.f.name.replace(/\.\w+$/,''))||'anh')+'-'+it.code)+'.'+ext}
+const stem=(it,n)=>{const tail=slug(S.brand);return S.prefix?S.prefix+String(n+1).padStart(2,'0')+(tail?'-'+tail:''):(slug(it.f.name.replace(/\.\w+$/,''))||'anh')+'-'+(tail||it.code)};
+function name(it,n){const ext=it.out.type.split('/')[1].replace('jpeg','jpg'),s=stem(it,n),dup=items.slice(0,n).filter((o,i)=>stem(o,i)===s).length;return s+(dup?'-'+(dup+1):'')+'.'+ext}
 async function run(){
  if(busy)return false;busy=true;
  try{let again=true;while(again){again=false;const v=ver;
@@ -227,5 +236,6 @@ onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input[type=te
  if(e.key==='Enter'){if(!e.target.matches('button'))run();return}
  const k=(e.shiftKey?'+':'')+e.key.toLowerCase(),F={w:'webp',j:'jpeg',p:'png',g:'keep'}[k];if(F)return set('fmt',F);
  ({o:()=>$('#file').click(),q:()=>set('quick',!S.quick),l:()=>set('wm',!S.wm),m:theme,'+?':()=>$('#keys').showModal(),'?':()=>$('#keys').showModal(),'+s':each,'+a':zip,'+d':()=>$('#clear').click()})[k]?.()};
+S.brand='quoctungdigi-tien-ich';
 drawPresets();render();setLogo();sync();
 </script></body></html>
