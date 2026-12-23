@@ -56,6 +56,12 @@ footer button{border-radius:18px;padding:14px 8px}#clear{color:#d93a3a}
 dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:24px;max-width:96vw;box-shadow:0 30px 80px #0005}dialog::backdrop{background:#0b102099;backdrop-filter:blur(6px)}
 #view{position:relative;width:88vw;height:70vh;margin:12px 0;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;background:#8883}
 #view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#sp{position:absolute;top:0;bottom:0;left:50%;width:44px;margin-left:-22px;z-index:2;cursor:ew-resize;touch-action:none;outline:none}
+#sp:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px #0003,0 0 14px #0006}
+#sp b{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;background:var(--grad);color:#fff;font-size:22px;font-weight:700;line-height:1;letter-spacing:2px;box-shadow:0 6px 18px #0005;transition:transform .12s,box-shadow .12s}
+#sp:hover b,#sp.drag b{transform:scale(1.1);box-shadow:0 8px 22px #3a6cd980}
+#sp:focus-visible b{outline:3px solid #8fb2ff;outline-offset:3px}
+.tag{position:absolute;top:12px;z-index:1;padding:5px 13px;border-radius:99px;background:#0b1020b3;color:#fff;font-size:12px;font-weight:600;backdrop-filter:blur(6px);pointer-events:none}.tag.l{left:12px}.tag.r{right:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3v6H3M15 21v-6h6M4 20l5-5M20 4l-5 5"/></svg></div><h1><small>Tiện ích ảnh</small>Xưởng Ảnh</h1><button id="dark">Giao diện tối (M)</button><button id="help">Phím tắt (?)</button></header>
@@ -100,8 +106,8 @@ dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);bor
 </aside>
 </main>
 <dialog id="cmp"><div class="row"><span id="info" style="margin-right:auto"></span><button id="fit">Vừa khung</button><button id="x">Đóng</button></div>
-<div id="view"><img id="after" alt="Ảnh đã nén"><img id="before" alt="Ảnh gốc"></div><input type="range" id="split" value="50" aria-label="So sánh gốc và đã nén">
-<div class="mut">Bên trái là ảnh gốc, bên phải đã nén. Cuộn hoặc chụm để phóng to, nhấp đúp xem 100%.</div></dialog>
+<div id="view"><img id="after" alt="Ảnh đã nén"><img id="before" alt="Ảnh gốc"><span class="tag l">Ảnh gốc</span><span class="tag r">Đã nén</span><div id="sp" role="slider" tabindex="0" aria-label="Kéo để so sánh ảnh gốc và ảnh đã nén" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><b aria-hidden="true">‹›</b></div></div><input type="range" id="split" value="50" aria-label="So sánh gốc và đã nén">
+<div class="mut">Kéo thanh giữa ảnh để so sánh: bên trái là ảnh gốc, bên phải đã nén. Cuộn hoặc chụm để phóng to, nhấp đúp xem 100%.</div></dialog>
 <dialog id="keys"><p>O chọn ảnh · Enter xử lý · Q nén nhanh · W J P G đổi định dạng · L đóng dấu · M giao diện tối<br>Shift+S tải từng ảnh · Shift+A tải ZIP · Shift+D xoá ảnh · Ctrl/⌘+V dán</p><form method="dialog"><button>Đóng</button></form></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -194,7 +200,7 @@ async function zip(){if(!items.length||!await run())return;
 
 let Z={s:1,x:0,y:0},pts=new Map;
 const zoom=()=>{$('#after').style.transform=$('#before').style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;clip()};
-function clip(){const w=$('#view').clientWidth,edge=($('#split').value/100*w-w/2-Z.x)/Z.s+w/2;$('#before').style.clipPath=`inset(0 ${Math.max(0,w-edge)}px 0 0)`}
+function clip(){const w=$('#view').clientWidth,edge=($('#split').value/100*w-w/2-Z.x)/Z.s+w/2;$('#before').style.clipPath=`inset(0 ${Math.max(0,w-edge)}px 0 0)`;const v=+$('#split').value;$('#sp').style.left=v+'%';$('#sp').setAttribute('aria-valuenow',Math.round(v))}
 function compare(it){$('#before').src=it.url;$('#after').src=URL.createObjectURL(it.out);$('#info').textContent=`${fmtB(it.f.size)} → ${fmtB(it.out.size)}`;$('#cmp').showModal();Z={s:1,x:0,y:0};zoom()}
 const V=$('#view'),clampZ=s=>Math.min(20,Math.max(1,s));
 V.onwheel=e=>{e.preventDefault();Z.s=clampZ(Z.s*(e.deltaY<0?1.15:.87));if(Z.s===1)Z.x=Z.y=0;zoom()};
@@ -203,7 +209,14 @@ V.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const o=[...pts].f
  if(o)Z.s=clampZ(Z.s*Math.hypot(e.clientX-o.clientX,e.clientY-o.clientY)/(Math.hypot(p.clientX-o.clientX,p.clientY-o.clientY)||1));else{Z.x+=e.clientX-p.clientX;Z.y+=e.clientY-p.clientY}pts.set(e.pointerId,e);zoom()};
 V.onpointerup=V.onpointercancel=e=>pts.delete(e.pointerId);
 V.ondblclick=()=>{const i=$('#after');Z={s:Z.s>1?1:clampZ(1/Math.min(V.clientWidth/i.naturalWidth,V.clientHeight/i.naturalHeight)),x:0,y:0};zoom()};
-$('#split').oninput=clip;$('#fit').onclick=()=>{Z={s:1,x:0,y:0};zoom()};$('#x').onclick=()=>$('#cmp').close();
+$('#split').oninput=clip;
+const B=$('#sp'),setSplit=x=>{const r=V.getBoundingClientRect();$('#split').value=Math.min(100,Math.max(0,(x-r.left)/r.width*100));clip()};
+B.onpointerdown=e=>{e.stopPropagation();B.setPointerCapture(e.pointerId);B.classList.add('drag')};
+B.onpointermove=e=>{if(B.hasPointerCapture(e.pointerId))setSplit(e.clientX)};
+B.onpointerup=B.onpointercancel=()=>B.classList.remove('drag');
+B.ondblclick=e=>e.stopPropagation();
+B.onkeydown=e=>{const d={ArrowLeft:-2,ArrowRight:2,Home:-100,End:100}[e.key];if(d){e.preventDefault();$('#split').value=+$('#split').value+d;clip()}};
+$('#fit').onclick=()=>{Z={s:1,x:0,y:0};zoom()};$('#x').onclick=()=>$('#cmp').close();
 
 function drawPresets(){const P=$('#presets');P.innerHTML='';
  presets.forEach((p,n)=>{const a=document.createElement('button'),x=document.createElement('button');a.textContent=p.n;x.textContent='✕';x.ariaLabel='Xoá mẫu '+p.n;
