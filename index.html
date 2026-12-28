@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/icons8-app-48.png" type="image/x-icon">
-<title>Quốc Tùng Digi - Tiện Ích: Nén và Đổi định dạng</title>
+<link rel="icon" href="icons8-app-48.png" type="image/png">
+<title>Quốc Tùng Digi - Tiện Ích: Nén ảnh, Link Review, Tính điểm</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#111a30;--mut:#6b748c;--line:#dfe5f2;--ac:#3d72de;--card:#ffffffa8;--solid:#fff;--soft:#ffffffc7;color-scheme:light;
@@ -63,9 +63,16 @@ dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);bor
 #sp:focus-visible b{outline:3px solid #8fb2ff;outline-offset:3px}
 .tag{position:absolute;top:12px;z-index:1;padding:5px 13px;border-radius:99px;background:#0b1020b3;color:#fff;font-size:12px;font-weight:600;backdrop-filter:blur(6px);pointer-events:none}.tag.l{left:12px}.tag.r{right:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+main.tool{grid-template-columns:repeat(2,minmax(0,1fr));height:auto;min-height:0;align-items:start}
+@media(max-width:860px){main.tool{grid-template-columns:1fr}}
+.tool h2{margin:0;font-size:18px}.tool .row{margin-top:12px}.tool input{user-select:text}
+#qr{width:100%;max-width:300px;align-self:center;border-radius:18px}
+#cbig{font-size:72px;font-weight:700;color:var(--ac);line-height:1.2}
+@media print{body{background:#fff;color:#000}header,#img,#rating,#review>section:first-child,#review .row,#review h2{display:none!important}main.tool{display:block}section{box-shadow:none;border:0;background:none}}
 </style></head><body>
-<header><div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3v6H3M15 21v-6h6M4 20l5-5M20 4l-5 5"/></svg></div><h1><small>Tiện ích ảnh</small>Xưởng Ảnh</h1><button id="dark">Giao diện tối (M)</button><button id="help">Phím tắt (?)</button></header>
-<main>
+<header><div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3v6H3M15 21v-6h6M4 20l5-5M20 4l-5 5"/></svg></div><h1><small>Quốc Tùng Digi</small>Tiện Ích</h1><nav><button data-page="img">Xưởng Ảnh</button><button data-page="review">Link Review</button><button data-page="rating">Tính điểm</button></nav><button id="dark">Giao diện tối (M)</button><button id="help">Phím tắt (?)</button></header>
+<main id="img">
 <section>
  <div id="drop" tabindex="0"><b>Thả ảnh hoặc cả thư mục vào đây</b><div class="mut">Bấm để chọn (O) hoặc dán bằng Ctrl/⌘ + V. Nhận JPG, PNG, WebP, AVIF, GIF, BMP, HEIC.</div></div>
  <label class="c"><input type="checkbox" id="quick"> Nén nhanh 1 chạm: thêm ảnh là xử lý ngay (Q)</label>
@@ -87,7 +94,7 @@ dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);bor
   <div class="row" data-key="side" style="margin-top:6px"><button data-v="w">Chiều rộng</button><button data-v="long">Cạnh dài</button></div>
   <div class="mut" style="margin-top:12px">Tên file tự gắn đuôi -quoctungdigi-tien-ich.</div>
   <label>Đổi tên hàng loạt</label><input type="text" id="prefix" placeholder="sanpham-">
-  <label class="c"><input type="checkbox" id="smart"> Nén thông minh (hạ về Q85 hoặc giữ file gốc nếu bản nén nặng hơn)</label>
+  <label class="c"><input type="checkbox" id="smart"> Nén thông minh (hạ về Q85 nếu bản nén nặng hơn)</label>
   <p class="mut">Ảnh được xử lý trên máy bạn, không tải lên máy chủ. Ảnh xuất lại không còn EXIF/GPS.</p>
  </div>
  <div id="t2" hidden>
@@ -104,6 +111,26 @@ dialog{background:var(--solid);color:var(--ink);border:1px solid var(--line);bor
   <div class="row"><button id="wsave">Lưu thông số</button><button id="wdel">Xoá thông số</button></div>
  </div>
 </aside>
+</main>
+<main class="tool" id="review" hidden>
+<section><h2>Tạo link đánh giá Google Maps</h2>
+ <label for="rin">Link địa điểm hoặc Place ID</label><input type="text" id="rin" placeholder="https://maps.app.goo.gl/…">
+ <div class="row"><button class="go" id="rgo">Tạo link</button></div>
+ <p class="mut" id="rmsg" role="status"></p></section>
+<section id="rout" hidden><h2>Link và mã QR đánh giá</h2>
+ <label for="rlink">Link đánh giá</label><input type="text" id="rlink" readonly>
+ <div class="row"><button id="rcopy">Sao chép</button><a id="ropen" target="_blank" rel="noopener">Mở link đánh giá</a></div>
+ <canvas id="qr" width="600" height="600" style="margin-top:12px"></canvas>
+ <div class="row"><button id="qdl">Tải mã QR</button><button id="qprint">In mã QR</button></div></section>
+</main>
+<main class="tool" id="rating" hidden>
+<section><h2>Tính số đánh giá 5 sao cần thêm</h2>
+ <label for="cr">Điểm hiện tại</label><input type="number" id="cr" min="1" max="5" step="0.1" placeholder="4.2">
+ <label for="cn">Số đánh giá hiện tại</label><input type="number" id="cn" min="1" step="1" placeholder="100">
+ <label for="ct">Điểm mong muốn</label><input type="number" id="ct" min="1" max="5" step="0.1" placeholder="4.5">
+ <div class="row"><button class="go" id="cgo">Tính</button></div></section>
+<section><h2>Cần thêm</h2><div id="cbig" aria-live="polite">—</div><p id="cnote">Nhập thông tin rồi bấm Tính.</p>
+ <p class="mut">Đây là ước tính. Chỉ mời khách đánh giá trung thực, không mua hoặc tạo đánh giá giả.</p></section>
 </main>
 <dialog id="cmp"><div class="row"><span id="info" style="margin-right:auto"></span><button id="fit">Vừa khung</button><button id="x">Đóng</button></div>
 <div id="view"><img id="after" alt="Ảnh đã nén"><img id="before" alt="Ảnh gốc"><span class="tag l">Ảnh gốc</span><span class="tag r">Đã nén</span><div id="sp" role="slider" tabindex="0" aria-label="Kéo để so sánh ảnh gốc và ảnh đã nén" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><b aria-hidden="true">‹›</b></div></div><input type="range" id="split" value="50" aria-label="So sánh gốc và đã nén">
@@ -171,7 +198,6 @@ async function encode(it){
    else{let lo=.3,hi=.95,best;for(let k=0;k<7;k++){const m=(lo+hi)/2,t=await blobOf(c,type,m);if(t.size<=max){best=t;lo=m}else hi=m}b=best||await blobOf(c,type,.3)}
    if(b.size<=max)break;scale*=.85;c=draw(img,scale,type)}
  }else{b=await blobOf(c,type,S.q/100);if(S.smart&&b.size>=f.size&&S.q>85)b=await blobOf(c,type,.85)}
- if(S.smart&&b.size>=f.size&&b.type===f.type&&scale===1&&!S.wm&&(S.mode==='q'||f.size<=S.kb*1024))b=f;
  return b}
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const stem=(it,n)=>{const tail=slug(S.brand);return S.prefix?S.prefix+String(n+1).padStart(2,'0')+(tail?'-'+tail:''):(slug(it.f.name.replace(/\.\w+$/,''))||'anh')+'-'+(tail||it.code)};
@@ -237,18 +263,21 @@ const D=$('#drop');D.onclick=()=>$('#file').click();D.onkeydown=e=>{if(e.key==='
 $('#file').onchange=e=>{add([...e.target.files]);e.target.value=''};
 async function walk(en){if(en.isFile)return [await new Promise((a,b)=>en.file(a,b))];const r=en.createReader();let all=[],part;
  do{part=await new Promise((a,b)=>r.readEntries(a,b));for(const x of part)all.push(...await walk(x))}while(part.length);return all}
-ondragover=e=>{e.preventDefault();D.classList.add('over')};ondragleave=()=>D.classList.remove('over');
-ondrop=async e=>{e.preventDefault();D.classList.remove('over');const en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);
+ondragover=e=>{if($("#img").hidden)return;e.preventDefault();D.classList.add('over')};ondragleave=()=>D.classList.remove('over');
+ondrop=async e=>{if($("#img").hidden)return;e.preventDefault();D.classList.remove('over');const en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);
  add(en.length?(await Promise.all(en.map(walk))).flat():[...e.dataTransfer.files])};
-onpaste=e=>add([...e.clipboardData.files]);
+onpaste=e=>$("#img").hidden||add([...e.clipboardData.files]);
 const theme=()=>save('xa-dark',document.documentElement.classList.toggle('dark'));
 if(load('xa-dark',false))document.documentElement.classList.add('dark');
 $('#dark').onclick=theme;$('#help').onclick=()=>$('#keys').showModal();
 $('#run').onclick=run;$('#each').onclick=each;$('#zip').onclick=zip;$('#clear').onclick=()=>{items=[];render();preview()};
-onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input[type=text],input[type=number]')||$('dialog[open]'))return;
+onkeydown=e=>{if($("#img").hidden||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input[type=text],input[type=number]')||$('dialog[open]'))return;
  if(e.key==='Enter'){if(!e.target.matches('button'))run();return}
  const k=(e.shiftKey?'+':'')+e.key.toLowerCase(),F={w:'webp',j:'jpeg',p:'png',g:'keep'}[k];if(F)return set('fmt',F);
  ({o:()=>$('#file').click(),q:()=>set('quick',!S.quick),l:()=>set('wm',!S.wm),m:theme,'+?':()=>$('#keys').showModal(),'?':()=>$('#keys').showModal(),'+s':each,'+a':zip,'+d':()=>$('#clear').click()})[k]?.()};
 S.brand='quoctungdigi-tien-ich';
 drawPresets();render();setLogo();sync();
-</script></body></html>
+const page=()=>{const p=['review','rating'].includes(location.hash.slice(1))?location.hash.slice(1):'img';
+ $$('main').forEach(m=>m.hidden=m.id!==p);$$('[data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===p));$('#help').hidden=p!=='img'};
+$$('[data-page]').forEach(b=>b.onclick=()=>location.hash=b.dataset.page);onhashchange=page;page();
+</script><script src="review.js"></script><script src="rating.js"></script></body></html>
